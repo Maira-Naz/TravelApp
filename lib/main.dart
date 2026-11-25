@@ -3,12 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
-import 'core.dart';
-import 'screens/welcome_screen.dart';
-import 'screens/shell_screen.dart';
-import 'services/storage.dart';
-import 'services/app_state.dart';
-import 'services/auth.dart';
+import 'core/core.dart';
+import 'features/auth/welcome_screen.dart';
+import 'features/home/shell_screen.dart';
+import 'core/storage.dart';
+import 'core/app_state.dart';
+import 'features/auth/auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
