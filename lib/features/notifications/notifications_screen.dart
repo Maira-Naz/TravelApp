@@ -38,7 +38,7 @@ class NotificationsScreen extends StatelessWidget {
         const SizedBox(height: 10),
         for (final n in [
           [Icons.warning_amber_rounded, C.rust, 'Moderate landslide risk', 'Heavy rain expected Tuesday near the Karakoram Highway.', '2h ago'],
-          [Icons.check_circle_outline, C.sage, 'Booking confirmed', 'Hunza Valley, 12 Nov to 16 Nov, 2 travellers.', 'Yesterday'],
+          [Icons.check_circle_outline, C.sage, 'Booking added', 'Hunza Valley stay, 12 Nov to 16 Nov.', 'Yesterday'],
           [Icons.wb_sunny_outlined, C.sky, 'Weather update', 'Sunny on Monday, 15° in Hunza Valley.', '2 days ago'],
         ])
           Padding(

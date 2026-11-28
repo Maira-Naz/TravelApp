@@ -21,9 +21,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   int day = 0;
 
   void _snackUndo(String text, VoidCallback undo) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(text), action: SnackBarAction(label: 'Undo', onPressed: undo)));
+    showUndoSnack(context, text, undo);
   }
 
   // ---------------- stops ----------------
@@ -356,13 +354,13 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
               const SizedBox(width: 12),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Booked with Roam', style: body(16, c: C.forest, w: FontWeight.w800)),
+                Text('Linked booking', style: body(16, c: C.forest, w: FontWeight.w800)),
                 Text('Ref ${b.reference}  ·  tap to see the booking', style: body(13)),
               ])),
               const Icon(Icons.chevron_right, color: C.muted),
             ]))
       else
-        Text(t.source == 'app' ? 'The booking for this trip was removed.' : 'This trip was added manually.', style: body(14)),
+        Text('This trip was added manually.', style: body(14)),
     ]);
   }
 

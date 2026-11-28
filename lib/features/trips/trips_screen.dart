@@ -30,7 +30,7 @@ class TripsScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 6, children: [
               statusTag(t.status),
-              Tag(t.source == 'app' ? 'Booked with Roam' : t.type, const Color(0xFFE3EEE7), C.forest),
+              Tag(t.type, const Color(0xFFE3EEE7), C.forest),
             ]),
             if (t.budget > 0) ...[
               const SizedBox(height: 12),
@@ -66,7 +66,7 @@ class TripsScreen extends StatelessWidget {
                 if (all.isEmpty)
                   const Padding(
                       padding: EdgeInsets.only(top: 60),
-                      child: EmptyState(Icons.luggage_outlined, 'No trips yet', 'Add a family or university trip, or book one in Roam. Then track its days, expenses and places here.')),
+                      child: EmptyState(Icons.luggage_outlined, 'No trips yet', 'Add a family or university trip. Then track its days, expenses and places here.')),
                 if (current.isNotEmpty) ...[
                   Text('Upcoming and ongoing', style: head(20)),
                   const SizedBox(height: 10),

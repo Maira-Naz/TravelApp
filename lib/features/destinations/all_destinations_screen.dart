@@ -24,7 +24,11 @@ class DestinationCard extends StatelessWidget {
             Text(place.name, style: head(26, c: C.cream)),
             Text(place.region, style: body(14, c: const Color(0xFFE3E8E0))),
             const SizedBox(height: 10),
-            Text('From ${place.price}', style: body(16, c: C.cream, w: FontWeight.w600)),
+            Row(children: [
+              const Icon(Icons.star, color: C.cream, size: 16),
+              const SizedBox(width: 4),
+              Text('${place.rating}', style: body(16, c: C.cream, w: FontWeight.w600)),
+            ]),
           ]),
         ),
       );

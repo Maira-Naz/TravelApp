@@ -128,9 +128,7 @@ class _VisitedScreenState extends State<VisitedScreen> {
                                 if (await confirmDelete(context, p.name)) {
                                   TripStore.i.removePlace(p);
                                   if (context.mounted) {
-                                    ScaffoldMessenger.of(context)
-                                      ..clearSnackBars()
-                                      ..showSnackBar(SnackBar(content: Text('Deleted "${p.name}"'), action: SnackBarAction(label: 'Undo', onPressed: () => TripStore.i.addPlace(p))));
+                                    showUndoSnack(context, 'Deleted "${p.name}"', () => TripStore.i.addPlace(p));
                                   }
                                 }
                               }),

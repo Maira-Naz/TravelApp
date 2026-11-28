@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -482,9 +483,23 @@ Tag statusTag(String s) {
     case 'Ongoing':
     case 'Confirmed':
       return Tag(s, const Color(0xFFD9EBDD), const Color(0xFF2A6B3C));
-    case 'Pay later':
-      return const Tag('Pay later', Color(0xFFF3E8BF), Color(0xFF6B5410));
     default:
       return Tag(s, const Color(0xFFE6E2D6), C.muted);
   }
+}
+
+/// "Deleted ... Undo" message that ALWAYS goes away after 5 seconds.
+/// (Newer Flutter versions keep a SnackBar with an action on screen until it is swiped,
+/// so we also close it ourselves with a timer.)
+void showUndoSnack(BuildContext context, String text, VoidCallback onUndo) {
+  final m = ScaffoldMessenger.of(context)..clearSnackBars();
+  var closed = false;
+  final c = m.showSnackBar(SnackBar(
+      content: Text(text),
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(label: 'Undo', onPressed: onUndo)));
+  c.closed.then((_) => closed = true);
+  Timer(const Duration(seconds: 5), () {
+    if (!closed) c.close();
+  });
 }

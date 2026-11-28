@@ -30,7 +30,7 @@ String timelineOf(DateTime start, DateTime? end) {
 
 // ---------------- models ----------------
 class Trip {
-  String id, name, destination, type, notes, source; // source: 'manual' | 'app'
+  String id, name, destination, type, notes, source; // source: 'manual' (old 'app' trips still load)
   DateTime start, end;
   int travellers, budget;
   String? bookingId;
@@ -92,28 +92,31 @@ class TripPlace {
       lat: (j['lat'] as num?)?.toDouble(), lon: (j['lon'] as num?)?.toDouble());
 }
 
-/// A booking. source 'app' = made in Roam (opens trip details), 'external' = added by the user (tracking only).
+/// A booking the user is TRACKING. Nothing is bought or paid in the app.
+/// source: 'manual' = typed in on the Bookings tab, 'marked' = marked as booked from a destination.
 class Booking {
-  String id, source, kind, title, place, reference, notes, payment, status;
+  String id, source, kind, title, place, reference, notes;
   DateTime start, createdAt;
   DateTime? end;
-  int amount, travellers;
-  String? tripId;
-  List<String> facilities;
+  int amount; // optional: what the user paid elsewhere, for their own records
+  String? tripId; // optional link to a trip
   Booking({required this.id, required this.source, required this.kind, required this.title, required this.place,
       required this.start, this.end, required this.createdAt, this.amount = 0, this.reference = '', this.notes = '',
-      this.tripId, this.facilities = const [], this.travellers = 1, this.payment = '', this.status = 'Confirmed'});
-  bool get fromApp => source == 'app';
+      this.tripId});
+  bool get fromDestination => source == 'marked';
   String get timeline => timelineOf(start, end);
   Map<String, dynamic> toJson() => {
         'id': id, 'src': source, 'kind': kind, 'title': title, 'place': place, 'ref': reference, 'notes': notes,
-        'pay': payment, 'status': status, 'start': start.toIso8601String(), 'end': end?.toIso8601String(),
-        'created': createdAt.toIso8601String(), 'amount': amount, 'pax': travellers, 'tid': tripId, 'fac': facilities,
+        'start': start.toIso8601String(), 'end': end?.toIso8601String(),
+        'created': createdAt.toIso8601String(), 'amount': amount, 'tid': tripId,
       };
+  // Old saved bookings (made with the removed in-app booking) still load: extra fields are ignored,
+  // and the old 'app' / 'external' sources are mapped to the new ones.
   factory Booking.fromJson(Map<String, dynamic> j) => Booking(
-      id: j['id'], source: j['src'] ?? 'external', kind: j['kind'] ?? 'Other', title: j['title'], place: j['place'] ?? '',
-      reference: j['ref'] ?? '', notes: j['notes'] ?? '', payment: j['pay'] ?? '', status: j['status'] ?? 'Confirmed',
+      id: j['id'],
+      source: j['src'] == 'marked' ? 'marked' : (j['src'] == 'app' ? 'marked' : 'manual'),
+      kind: j['kind'] ?? 'Other', title: j['title'], place: j['place'] ?? '',
+      reference: j['ref'] ?? '', notes: j['notes'] ?? '',
       start: DateTime.parse(j['start']), end: j['end'] == null ? null : DateTime.parse(j['end']),
-      createdAt: DateTime.parse(j['created']), amount: j['amount'] ?? 0, travellers: j['pax'] ?? 1,
-      tripId: j['tid'], facilities: List<String>.from(j['fac'] ?? const []));
+      createdAt: DateTime.parse(j['created']), amount: j['amount'] ?? 0, tripId: j['tid']);
 }

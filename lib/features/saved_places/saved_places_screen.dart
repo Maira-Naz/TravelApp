@@ -46,7 +46,7 @@ class SavedPlacesScreen extends StatelessWidget {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(p.name, style: body(17, c: C.forest, w: FontWeight.w800)),
                           Text(p.region, style: body(13)),
-                          Text('From ${p.price}', style: body(14, c: C.forest, w: FontWeight.w700)),
+                          Text('Rated ${p.rating}', style: body(14, c: C.forest, w: FontWeight.w700)),
                         ])),
                         _removeBtn('Remove from saved', () => AppState.toggleSaved(p.name)),
                       ])),

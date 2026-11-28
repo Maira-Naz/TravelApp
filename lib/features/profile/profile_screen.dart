@@ -147,7 +147,7 @@ class Profile extends StatelessWidget {
           Box(
               padding: EdgeInsets.zero,
               child: Column(children: [
-                _row(context, Icons.credit_card, 'My bookings', () => TabNav.index.value = 2),
+                _row(context, Icons.confirmation_number_outlined, 'My bookings', () => TabNav.index.value = 2),
                 _row(context, Icons.favorite_border, 'Saved places', () => _open(context, const SavedPlacesScreen())),
                 _row(context, Icons.notifications_none, 'Notifications', () => _open(context, const NotificationsScreen())),
                 ValueListenableBuilder<String>(

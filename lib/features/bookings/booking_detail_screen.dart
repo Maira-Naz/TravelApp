@@ -3,8 +3,9 @@ import '../../core/core.dart';
 import '../../core/models.dart';
 import '../trips/trip_store.dart';
 import '../trips/trip_detail_screen.dart';
+import 'add_booking_screen.dart';
 
-/// Full details of a booking made inside Roam.
+/// Full details of a tracked booking (opened from the Bookings tab).
 class BookingDetailScreen extends StatelessWidget {
   final String bookingId;
   const BookingDetailScreen({super.key, required this.bookingId});
@@ -23,13 +24,16 @@ class BookingDetailScreen extends StatelessWidget {
           final b = TripStore.i.bookingById(bookingId);
           if (b == null) return const SubPage('Booking', child: EmptyState(Icons.confirmation_number_outlined, 'Booking not found', 'It may have been removed.'));
           final trip = TripStore.i.tripById(b.tripId);
+          final dates = b.end == null ? fmtDate(b.start, year: true) : rangeText(b.start, b.end!);
           return SubPage('Booking details',
-              sub: 'Ref ${b.reference}',
-              bottom: trip == null
-                  ? null
-                  : SizedBox(
-                      width: double.infinity,
-                      child: Btn('View trip details', () => Navigator.push(context, MaterialPageRoute(builder: (_) => TripDetailScreen(tripId: trip.id))), icon: Icons.luggage_outlined)),
+              sub: b.reference.isEmpty ? b.kind : 'Ref ${b.reference}',
+              bottom: Row(children: [
+                Expanded(child: Btn('Edit details', () => Navigator.push(context, MaterialPageRoute(builder: (_) => AddBookingScreen(booking: b))), icon: Icons.edit_outlined)),
+                if (trip != null) ...[
+                  const SizedBox(width: 10),
+                  Expanded(child: Btn('View trip', () => Navigator.push(context, MaterialPageRoute(builder: (_) => TripDetailScreen(tripId: trip.id))), outlined: true)),
+                ],
+              ]),
               child: ListView(padding: const EdgeInsets.symmetric(horizontal: 22), children: [
                 Container(
                   padding: const EdgeInsets.all(22),
@@ -37,14 +41,15 @@ class BookingDetailScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(28),
                       gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3F6355), C.forest])),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Expanded(child: Text(b.place, style: head(26, c: C.cream))),
-                      statusTag(b.status),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Text(b.title, style: head(26, c: C.cream))),
+                      const SizedBox(width: 8),
+                      statusTag(b.timeline),
                     ]),
                     const SizedBox(height: 6),
-                    Text(b.end == null ? fmtDate(b.start, year: true) : rangeText(b.start, b.end!), style: body(15, c: C.cream, w: FontWeight.w600)),
+                    Text('${b.kind}  ·  ${b.place}', style: body(15, c: C.cream, w: FontWeight.w600)),
                     const SizedBox(height: 4),
-                    Text(b.timeline, style: body(13, c: const Color(0xFFD5DDD6))),
+                    Text(dates, style: body(13, c: const Color(0xFFD5DDD6))),
                   ]),
                 ),
                 const SizedBox(height: 18),
@@ -52,31 +57,18 @@ class BookingDetailScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Box(
                     child: Column(children: [
+                  _row('Type', b.kind),
                   _row('Place', b.place),
-                  _row('Trip dates', b.end == null ? fmtDate(b.start, year: true) : rangeText(b.start, b.end!)),
-                  _row('Booked on', '${fmtWeekday(b.createdAt)}, ${fmtDate(b.createdAt, year: true)}'),
-                  _row('Booked at', fmtClock(b.createdAt)),
-                  _row('Travellers', '${b.travellers}'),
-                  _row('Payment', b.payment.isEmpty ? '-' : b.payment),
-                  _row('Amount', money(b.amount)),
+                  _row('Dates', dates),
+                  _row('Confirmation', b.reference.isEmpty ? '-' : b.reference),
+                  _row('Cost', b.amount > 0 ? money(b.amount) : '-'),
+                  _row('Added on', '${fmtWeekday(b.createdAt)}, ${fmtDate(b.createdAt, year: true)}'),
+                  _row('Added from', b.fromDestination ? 'Marked as booked on a destination' : 'Added by me'),
                 ])),
                 const SizedBox(height: 18),
-                Text('Facilities included', style: head(20)),
+                Text('Notes', style: head(20)),
                 const SizedBox(height: 8),
-                Box(
-                    child: Column(children: [
-                  for (final f in b.facilities)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Icon(Icons.check_circle_outline, size: 20, color: C.sage),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(f, style: body(15, c: C.forest))),
-                        ])),
-                  if (b.facilities.isEmpty) Text('No facilities listed.', style: body(14)),
-                ])),
-                if (trip == null)
-                  Padding(padding: const EdgeInsets.only(top: 14), child: Text('The trip linked to this booking was deleted.', style: body(14))),
+                Box(child: SizedBox(width: double.infinity, child: Text(b.notes.isEmpty ? 'No notes.' : b.notes, style: body(15, c: b.notes.isEmpty ? C.muted : C.forest)))),
                 const SizedBox(height: 16),
               ]));
         },

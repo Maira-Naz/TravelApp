@@ -11,7 +11,7 @@ class AppState {
   static bool _hooked = false, _loading = false;
 
   static Map<String, bool> _defaultNotifs() =>
-      {'Safety alerts': true, 'Weather updates': true, 'Booking reminders': true, 'Offers and tips': false};
+      {'Safety alerts': true, 'Weather updates': true, 'Booking reminders': true, 'Travel tips': false};
 
   /// Call once at app start.
   static void init() {

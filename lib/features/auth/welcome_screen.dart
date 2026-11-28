@@ -40,7 +40,7 @@ class Welcome extends StatelessWidget {
                 ])),
                 Text('Plan the trip.\nSkip the tabs.', style: head(44, c: C.cream)),
                 const SizedBox(height: 14),
-                Text('Discover places, build an itinerary and book stays in one app.',
+                Text('Discover places, plan your itinerary and keep track of your trips and bookings in one app.',
                     style: body(18, c: const Color(0xFFD5DDD6))),
                 const SizedBox(height: 28),
                 SizedBox(
