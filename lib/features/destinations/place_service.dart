@@ -4,23 +4,13 @@ import 'package:flutter/foundation.dart';
 import '../../core/core.dart';
 import '../../core/storage.dart';
 
-/// Destinations from the cloud, "place requests" and the in-app inbox.
-///
-/// Flow when a user searches a place we do not have:
-///   1. the app saves a request (users/{uid}/data/place_requests) and adds a
-///      document to the top-level `placeRequests` collection for the team to see;
-///   2. you add the place to the `destinations` collection in the Firebase console;
-///   3. next time the app loads, it finds the place and drops a notification in the inbox.
 class PlaceService {
   static final remote = ValueNotifier<List<Place>>([]);
   static final requests = ValueNotifier<List<Map<String, dynamic>>>([]);
   static final inbox = ValueNotifier<List<Map<String, dynamic>>>([]);
 
-  /// Built-in places + places added to Firestore `destinations`.
-  static List<Place> get all {
-    final names = places.map((p) => p.name.toLowerCase()).toSet();
-    return [...places, ...remote.value.where((p) => !names.contains(p.name.toLowerCase()))];
-  }
+  // NO MOCK DATA - only Firestore
+  static List<Place> get all => remote.value;
 
   static List<Map<String, dynamic>> _readList(String k) {
     final s = Store.getJson(k);
@@ -28,7 +18,6 @@ class PlaceService {
     return s.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  /// Call after login. Local data is immediate, the cloud refresh runs in the background.
   static void load() {
     requests.value = _readList('place_requests');
     inbox.value = _readList('inbox');
@@ -44,7 +33,7 @@ class PlaceService {
   static Future<void> refreshRemote() async {
     try {
       final snap = await FirebaseFirestore.instance.collection('destinations').get().timeout(const Duration(seconds: 8));
-      remote.value = snap.docs.map((d) => Place.fromMap(d.data())).toList();
+      remote.value = snap.docs.map((d) => Place.fromMap(d.id, d.data())).toList();
       _checkReady();
     } catch (_) {}
   }

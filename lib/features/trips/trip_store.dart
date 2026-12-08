@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/core.dart';
 import '../../core/models.dart';
 import '../../core/storage.dart';
-import '../destinations/place_info.dart';
 import '../destinations/place_service.dart';
 
-/// All trips, stops, expenses, places-to-visit and bookings of the signed-in user.
-/// Saved to Firestore through Store; screens listen to this object and rebuild.
 class TripStore extends ChangeNotifier {
   static final TripStore i = TripStore._();
   TripStore._();
@@ -41,7 +38,6 @@ class TripStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Save the lists that changed (t trips, s stops, e expenses, p places, b bookings) and refresh screens.
   void touch({bool t = false, bool s = false, bool e = false, bool p = false, bool b = false}) {
     if (t) Store.setJson('trips', trips.map((x) => x.toJson()).toList());
     if (s) Store.setJson('trip_stops', stops.map((x) => x.toJson()).toList());
@@ -51,7 +47,6 @@ class TripStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---- lookups ----
   Trip? tripById(String? id) {
     for (final t in trips) {
       if (t.id == id) return t;
@@ -66,7 +61,6 @@ class TripStore extends ChangeNotifier {
     return null;
   }
 
-  /// Ongoing trip, else the next upcoming one, else the most recent.
   Trip? get active {
     if (trips.isEmpty) return null;
     final cur = trips.where((t) => t.status == 'Ongoing').toList();
@@ -82,7 +76,6 @@ class TripStore extends ChangeNotifier {
   List<TripPlace> placesFor(String tid) => places.where((p) => p.tripId == tid).toList();
   int spentFor(String tid) => expensesFor(tid).fold(0, (a, e) => a + e.amount);
 
-  // ---- trips ----
   void addTrip(Trip t) {
     trips.add(t);
     touch(t: true);
@@ -90,7 +83,7 @@ class TripStore extends ChangeNotifier {
 
   void updateTrip(Trip t) {
     for (final s in stops) {
-      if (s.tripId == t.id && s.day >= t.days) s.day = t.days - 1; // keep stops inside the new dates
+      if (s.tripId == t.id && s.day >= t.days) s.day = t.days - 1;
     }
     touch(t: true, s: true);
   }
@@ -103,7 +96,6 @@ class TripStore extends ChangeNotifier {
     touch(t: true, s: true, e: true, p: true);
   }
 
-  // ---- stops / expenses / places ----
   void addStop(Stop s) { stops.add(s); touch(s: true); }
   void removeStop(Stop s) { stops.remove(s); touch(s: true); }
   void addExpense(Expense e) { expenses.add(e); touch(e: true); }
@@ -111,44 +103,8 @@ class TripStore extends ChangeNotifier {
   void addPlace(TripPlace p) { places.add(p); touch(p: true); }
   void removePlace(TripPlace p) { places.remove(p); touch(p: true); }
 
-  // ---- bookings ----
   void addBooking(Booking b) { bookings.add(b); touch(b: true); }
   void removeBooking(Booking b) { bookings.remove(b); touch(b: true); }
-
-  /// "Mark as booked" on a destination: creates ONE booking (the chosen hotel is its title)
-  /// AND a linked trip that works like any other trip (day plan, places to visit, budget, expenses).
-  /// Nothing is paid here: the cost, if given, is what the user paid elsewhere.
-  Booking markPlaceBooked({
-    required Place place,
-    required String hotel,
-    required DateTime start,
-    required DateTime end,
-    int amount = 0,
-    String reference = '',
-    String notes = '',
-  }) {
-    final tid = newId(), bid = newId();
-    final s = dateOnly(start), e = dateOnly(end);
-    final trip = Trip(
-        id: tid, name: '${place.name} trip', destination: place.name, type: 'Other',
-        start: s, end: e, budget: amount, notes: notes, source: 'booking', bookingId: bid);
-    final booking = Booking(
-        id: bid, source: 'marked', kind: 'Hotel', title: hotel, place: place.name,
-        start: s, end: e, createdAt: DateTime.now(), amount: amount, reference: reference, notes: notes, tripId: tid);
-    trips.add(trip);
-    bookings.add(booking);
-    stops.add(Stop(id: newId(), tripId: tid, day: 0, time: const TimeOfDay(hour: 9, minute: 0), title: 'Travel to ${place.name}', sub: 'Check in at $hotel'));
-    final spots = PlaceInfo.of(place.name).spots;
-    for (var k = 0; k < spots.length; k++) {
-      final day = (k + 1) < trip.days ? k + 1 : trip.days - 1;
-      stops.add(Stop(id: newId(), tripId: tid, day: day, time: TimeOfDay(hour: 10 + (k + 1 - day).clamp(0, 6), minute: 0), title: spots[k][0], sub: spots[k][1]));
-      places.add(TripPlace(id: newId(), tripId: tid, name: spots[k][0]));
-    }
-    if (amount > 0) expenses.add(Expense(id: newId(), tripId: tid, name: 'Stay: $hotel', cat: 'Stay', amount: amount));
-    touch(t: true, s: true, e: true, p: true, b: true);
-    PlaceService.notify('Marked as booked', '${place.name}, ${rangeText(s, e)}. A trip was added to your Trips tab.');
-    return booking;
-  }
 
   static String _expenseCat(String kind) {
     switch (kind) {
@@ -159,6 +115,8 @@ class TripStore extends ChangeNotifier {
       case 'Train':
       case 'Car rental':
         return 'Transport';
+      case 'Food':
+        return 'Food';
       case 'Tour':
         return 'Activities';
       default:
@@ -166,24 +124,72 @@ class TripStore extends ChangeNotifier {
     }
   }
 
-  /// Add Booking > "Other": the user typed a new trip name, so make that trip and link the booking to it.
-  void addBookingWithNewTrip(Booking b, String tripName) {
-    final tid = newId();
-    final trip = Trip(
-        id: tid, name: tripName, destination: b.place, type: 'Other', start: dateOnly(b.start),
-        end: dateOnly(b.end ?? b.start), budget: b.amount, notes: b.notes, source: 'booking', bookingId: b.id);
-    b.tripId = tid;
-    trips.add(trip);
-    bookings.add(b);
-    if (b.amount > 0) expenses.add(Expense(id: newId(), tripId: tid, name: b.title, cat: _expenseCat(b.kind), amount: b.amount));
-    touch(t: true, e: true, b: true);
-  }
+  Booking addBookingForDestination({
+    required String destination,
+    String? tripName,
+    required String kind,
+    required String title,
+    required DateTime start,
+    DateTime? end,
+    int amount = 0,
+    String reference = '',
+    String notes = '',
+  }) {
+    final custom = tripName != null;
+    final name = custom ? tripName : '$destination trip';
+    final s = dateOnly(start), e = dateOnly(end ?? start);
+    final bid = newId();
+    final booking = Booking(
+        id: bid, source: custom ? 'manual' : 'marked', kind: kind, title: title, place: destination,
+        start: s, end: end == null ? null : e, createdAt: DateTime.now(), amount: amount, reference: reference, notes: notes);
 
-  /// Add Booking > an existing trip: link the booking to it (the trip keeps its own dates and budget).
-  void addBookingToTrip(Booking b, Trip t) {
-    b.tripId = t.id;
-    bookings.add(b);
-    if (t.bookingId == null) t.bookingId = b.id;
-    touch(t: true, b: true);
+    Trip? trip;
+    for (final t in trips) {
+      final sameName = t.source == 'booking' && t.name.toLowerCase() == name.toLowerCase();
+      final overlaps = !s.isAfter(t.end) && !e.isBefore(t.start);
+      if (sameName && (custom || overlaps)) {
+        trip = t;
+        break;
+      }
+    }
+
+    if (trip == null) {
+      trip = Trip(
+          id: newId(), name: name, destination: destination, type: 'Other', start: s, end: e,
+          budget: amount, notes: notes, source: 'booking', bookingId: bid);
+      trips.add(trip);
+      stops.add(Stop(
+          id: newId(), tripId: trip.id, day: 0, time: const TimeOfDay(hour: 9, minute: 0),
+          title: 'Travel to $destination', sub: kind == 'Hotel' ? 'Check in at $title' : title));
+      if (!custom) {
+        Place? place;
+        for (final p in PlaceService.all) {
+          if (p.name.toLowerCase() == destination.toLowerCase()) { place = p; break; }
+        }
+        final spots = place?.spots ?? [];
+        for (var k = 0; k < spots.length; k++) {
+          final day = (k + 1) < trip.days ? k + 1 : trip.days - 1;
+          // FIXED: Spot is now an object with name/details/duration/difficulty
+          stops.add(Stop(
+              id: newId(), tripId: trip.id, day: day, time: TimeOfDay(hour: 10 + (k + 1 - day).clamp(0, 6), minute: 0),
+              title: spots[k].name, sub: spots[k].details));
+          places.add(TripPlace(id: newId(), tripId: trip.id, name: spots[k].name));
+        }
+      }
+    } else {
+      if (s.isBefore(trip.start)) trip.start = s;
+      if (e.isAfter(trip.end)) trip.end = e;
+      trip.budget += amount;
+      trip.bookingId ??= bid;
+      for (final st in stops) {
+        if (st.tripId == trip.id && st.day >= trip.days) st.day = trip.days - 1;
+      }
+    }
+    booking.tripId = trip.id;
+    bookings.add(booking);
+    if (amount > 0) expenses.add(Expense(id: newId(), tripId: trip.id, name: title, cat: _expenseCat(kind), amount: amount));
+    touch(t: true, s: true, e: true, p: true, b: true);
+    PlaceService.notify('Booking added', '$title, ${rangeText(s, e)}. It is in your Trips tab under "${trip.name}".');
+    return booking;
   }
 }

@@ -28,22 +28,22 @@ class Box extends StatelessWidget {
   final Color? border;
   final double radius;
   const Box({super.key, required this.child, this.padding = const EdgeInsets.all(16),
-      this.onTap, this.color = Colors.white, this.border, this.radius = 22});
+    this.onTap, this.color = Colors.white, this.border, this.radius = 22});
   @override
   Widget build(BuildContext context) => Material(
-        color: color,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-            side: BorderSide(color: border ?? C.line)),
-        child: InkWell(
-            borderRadius: BorderRadius.circular(radius),
-            onTap: onTap,
-            hoverColor: const Color(0x246E927F),
-            splashColor: const Color(0x406E927F),
-            highlightColor: const Color(0x2E6E927F),
-            child: Padding(padding: padding, child: child)),
-      );
+    color: color,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: border ?? C.line)),
+    child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: onTap,
+        hoverColor: const Color(0x246E927F),
+        splashColor: const Color(0x406E927F),
+        highlightColor: const Color(0x2E6E927F),
+        child: Padding(padding: padding, child: child)),
+  );
 }
 
 class Tag extends StatelessWidget {
@@ -79,7 +79,6 @@ class Btn extends StatelessWidget {
   const Btn(this.label, this.onTap, {super.key, this.bg, this.fg, this.outlined = false, this.icon});
   @override
   Widget build(BuildContext context) {
-    // Primary = solid forest green + cream text. Pass bg/fg for secondary styles.
     final b = bg ?? C.forest;
     final f = fg ?? (outlined ? C.forest : C.cream);
     final dark = b == C.forest || b == C.rust;
@@ -87,16 +86,16 @@ class Btn extends StatelessWidget {
       height: 54,
       child: outlined
           ? OutlinedButton(
-              onPressed: onTap,
-              style: OutlinedButton.styleFrom(foregroundColor: f, side: BorderSide(color: f, width: 1.5), shape: const StadiumBorder())
-                  .copyWith(overlayColor: appOverlay),
-              child: Text(label, style: body(16, c: f, w: FontWeight.w700)))
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(foregroundColor: f, side: BorderSide(color: f, width: 1.5), shape: const StadiumBorder())
+              .copyWith(overlayColor: appOverlay),
+          child: Text(label, style: body(16, c: f, w: FontWeight.w700)))
           : ElevatedButton.icon(
-              onPressed: onTap,
-              icon: Icon(icon, size: icon == null ? 0 : 20, color: f),
-              style: ElevatedButton.styleFrom(backgroundColor: b, elevation: 0, shape: const StadiumBorder())
-                  .copyWith(overlayColor: dark ? lightOverlay : appOverlay),
-              label: Text(label, style: body(16, c: f, w: FontWeight.w700))),
+          onPressed: onTap,
+          icon: Icon(icon, size: icon == null ? 0 : 20, color: f),
+          style: ElevatedButton.styleFrom(backgroundColor: b, elevation: 0, shape: const StadiumBorder())
+              .copyWith(overlayColor: dark ? lightOverlay : appOverlay),
+          label: Text(label, style: body(16, c: f, w: FontWeight.w700))),
     );
   }
 }
@@ -126,7 +125,6 @@ class BackDot extends StatelessWidget {
           child: const Icon(Icons.chevron_left, color: C.forest, size: 28)));
 }
 
-/// Standard sub-page: back button + serif title, cream background.
 class SubPage extends StatelessWidget {
   final String title;
   final String? sub;
@@ -135,9 +133,9 @@ class SubPage extends StatelessWidget {
   const SubPage(this.title, {super.key, this.sub, required this.child, this.bottom});
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: C.cream,
-        body: SafeArea(
-            child: Column(children: [
+    backgroundColor: C.cream,
+    body: SafeArea(
+        child: Column(children: [
           Padding(
               padding: const EdgeInsets.fromLTRB(22, 14, 22, 12),
               child: Row(children: [
@@ -145,83 +143,150 @@ class SubPage extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: head(26)),
-                  if (sub != null) Text(sub!, style: body(14)),
-                ])),
+                      Text(title, style: head(26)),
+                      if (sub != null) Text(sub!, style: body(14)),
+                    ])),
               ])),
           Expanded(child: child),
           if (bottom != null)
             Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 16), child: bottom),
         ])),
-      );
+  );
 }
 
-// ---------------- MOCK DATA (replace with real data later) ----------------
+// ---------------- PLACE - matches destinations.json exactly, NO MOCK DATA ----------------
+class Hotel {
+  final String name, area, type, priceLabel;
+  final double rating;
+  final int pricePkr;
+  const Hotel({required this.name, required this.area, required this.type, required this.priceLabel, required this.rating, required this.pricePkr});
+  factory Hotel.fromMap(Map<String, dynamic> j) => Hotel(
+    name: '${j['name'] ?? ''}',
+    area: '${j['area'] ?? ''}',
+    type: '${j['type'] ?? ''}',
+    priceLabel: '${j['price_label'] ?? (j['price_pkr'] != null ? 'PKR ${j['price_pkr']}' : '')}',
+    rating: (j['rating'] as num?)?.toDouble() ?? 0,
+    pricePkr: (j['price_pkr'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class Restaurant {
+  final String name, area, specialty, priceLabel;
+  final double rating;
+  const Restaurant({required this.name, required this.area, required this.specialty, required this.priceLabel, required this.rating});
+  factory Restaurant.fromMap(Map<String, dynamic> j) => Restaurant(
+    name: '${j['name'] ?? ''}',
+    area: '${j['area'] ?? ''}',
+    specialty: '${j['specialty'] ?? j['cuisine'] ?? ''}',
+    priceLabel: '${j['price_label'] ?? ''}',
+    rating: (j['rating'] as num?)?.toDouble() ?? 0,
+  );
+}
+
+class Spot {
+  final String name, details, duration, difficulty;
+  const Spot({required this.name, required this.details, required this.duration, required this.difficulty});
+  factory Spot.fromMap(Map<String, dynamic> j) => Spot(
+    name: '${j['name'] ?? ''}',
+    details: '${j['details'] ?? ''}',
+    duration: '${j['duration'] ?? ''}',
+    difficulty: '${j['difficulty'] ?? ''}',
+  );
+}
+
+class Review {
+  final String author, initial, source, date, comment;
+  final double rating;
+  const Review({required this.author, required this.initial, required this.source, required this.date, required this.comment, required this.rating});
+  factory Review.fromMap(Map<String, dynamic> j) => Review(
+    author: '${j['author'] ?? ''}',
+    initial: '${j['initial'] ?? (j['author'] != null && '${j['author']}'.isNotEmpty ? '${j['author']}'[0] : '?')}',
+    source: '${j['source'] ?? ''}',
+    date: '${j['date'] ?? ''}',
+    comment: '${j['comment'] ?? j['text'] ?? ''}',
+    rating: (j['rating'] as num?)?.toDouble() ?? 0,
+  );
+}
+
 class Place {
-  final String name, region, price, about;
+  final String id, name, searchName, district, province, category, about;
+  final String suggestedStay, vehicleRequired, nearestAirport;
   final double rating;
   final List<Color> colors;
-  const Place(this.name, this.region, this.price, this.rating, this.colors, this.about);
+  final double lat, lng;
+  final int elevationM;
+  final List<String> bestMonths, highlights;
+  final List<Hotel> hotels;
+  final List<Restaurant> restaurants;
+  final List<Spot> spots;
+  final List<Review> reviews;
 
-  /// Build a place from a Firestore `destinations` document.
-  factory Place.fromMap(Map<String, dynamic> m) {
-    final p = m['price'];
+  const Place({
+    required this.id, required this.name, required this.searchName,
+    required this.district, required this.province, required this.category,
+    required this.about, required this.suggestedStay, required this.vehicleRequired,
+    required this.nearestAirport, required this.rating, required this.colors,
+    required this.lat, required this.lng, required this.elevationM,
+    required this.bestMonths, required this.highlights,
+    required this.hotels, required this.restaurants, required this.spots, required this.reviews,
+  });
+
+  String get region => '$district, $province';
+  String get bestTime => bestMonths.join(' • ');
+  String get altitude => '${elevationM.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',')} m';
+
+  factory Place.fromMap(String id, Map<String, dynamic> j) {
+    List<Color> parseColors(dynamic c) {
+      if (c == null) return [const Color(0xFFCFE3DC), const Color(0xFF2F4A43)];
+      return (c as List).map((h) {
+        final s = '$h'.replaceAll('#', '');
+        return Color(int.parse('FF$s', radix: 16));
+      }).toList();
+    }
+    List<T> parseList<T>(dynamic v, T Function(Map<String, dynamic>) f) {
+      if (v == null) return [];
+      return (v as List).map((e) {
+        if (e is Map<String, dynamic>) return f(e);
+        if (e is Map) return f(Map<String, dynamic>.from(e));
+        if (e is String) return f({'name': e});
+        return f({});
+      }).toList();
+    }
+    final loc = j['location'] as Map<String, dynamic>? ?? {};
     return Place(
-        m['name']?.toString() ?? 'Unknown place',
-        m['region']?.toString() ?? '',
-        p is num ? money(p.toInt()) : (p?.toString() ?? 'Price on request'),
-        m['rating'] is num ? (m['rating'] as num).toDouble() : 4.5,
-        const [Color(0xFFCFE3DC), Color(0xFF2F4A43)],
-        m['about']?.toString() ?? '');
+      id: id,
+      name: j['name'] ?? '',
+      searchName: j['search_name'] ?? (j['name'] ?? '').toString().toLowerCase(),
+      district: j['district'] ?? '',
+      province: j['province'] ?? '',
+      category: j['category'] ?? '',
+      about: j['about'] ?? '',
+      suggestedStay: j['suggested_stay'] ?? '',
+      vehicleRequired: j['vehicle_required'] ?? '',
+      nearestAirport: j['nearest_airport'] ?? '',
+      rating: (j['rating'] as num?)?.toDouble() ?? 0,
+      colors: parseColors(j['colors']),
+      lat: (loc['lat'] as num?)?.toDouble() ?? 0,
+      lng: (loc['lng'] as num?)?.toDouble() ?? 0,
+      elevationM: (j['elevation_m'] as num?)?.toInt() ?? 0,
+      bestMonths: (j['best_months'] as List?)?.map((e) => '$e').toList() ?? [],
+      highlights: (j['highlights'] as List?)?.map((e) => '$e').toList() ?? [],
+      hotels: parseList(j['hotels'], Hotel.fromMap),
+      restaurants: parseList(j['restaurants'], Restaurant.fromMap),
+      spots: parseList(j['spots'], Spot.fromMap),
+      reviews: parseList(j['reviews'], Review.fromMap),
+    );
   }
 }
-
-const places = [
-  Place('Hunza Valley', 'Gilgit-Baltistan, Pakistan', 'PKR 45,000', 4.8,
-      [Color(0xFFCFE3DC), Color(0xFF2F4A43)],
-      'A high mountain valley known for terraced fields, old forts and views of Rakaposhi. [Add your own description here]'),
-  Place('Swat Valley', 'Khyber Pakhtunkhwa, Pakistan', 'PKR 32,000', 4.6,
-      [Color(0xFFBBD3DE), Color(0xFF356A8A)],
-      'Green meadows, rivers and old Buddhist heritage in the north.'),
-  Place('Skardu', 'Gilgit-Baltistan, Pakistan', 'PKR 52,000', 4.7,
-      [Color(0xFFD9E4EA), Color(0xFF3F5E6B)],
-      'Gateway to Deosai, Shangrila Lake and the high peaks of the Karakoram.'),
-  Place('Naran Kaghan', 'Khyber Pakhtunkhwa, Pakistan', 'PKR 28,000', 4.5,
-      [Color(0xFFD8E8D2), Color(0xFF47694F)],
-      'Alpine lakes, Lake Saif-ul-Malook and cool green valleys.'),
-];
-
-const hotels = [
-  ['Karimabad Heights Hotel', 'Town centre, fort view', '4.7', 'PKR 14,000'],
-  ['Riverside Lodge', 'Near Attabad Lake', '4.5', 'PKR 9,500'],
-  ['Eagle View Guest House', 'Budget stay, mountain views', '4.3', 'PKR 5,000'],
-];
-const activities = [
-  ['Baltit Fort tour', '90 minutes, easy'],
-  ['Attabad Lake boating', '2 hours, easy'],
-  ["Eagle's Nest sunset hike", '3 hours, moderate'],
-];
-const foods = [
-  ['Chapshuro', 'Local meat-filled flatbread', 'PKR 600'],
-  ['Walnut cake', 'Baked fresh in the bazaar', 'PKR 400'],
-  ['Butter tea', 'Warm drink for cold evenings', 'PKR 200'],
-];
-const thumbs = [
-  [Color(0xFFCFE3DC), Color(0xFF6E927F)],
-  [Color(0xFF8FB0BE), Color(0xFF6E927F)],
-  [Color(0xFFBBD3DE), Color(0xFF7BA7BC)],
-  [Color(0xFFE6BD8A), Color(0xFFC98A4A)],
-];
 
 // ---------------- USER PROFILE (shared, editable) ----------------
 class UserStore {
   static final name = ValueNotifier<String>('');
   static final email = ValueNotifier<String>('');
-  static final photo = ValueNotifier<String?>(null); // device-only file path
+  static final photo = ValueNotifier<String?>(null);
   static String? _uid;
   static bool _hooked = false;
 
-  /// Fill from the signed-in Firebase user.
   static void load({required String uid, String? displayName, String? email}) {
     _uid = uid;
     final mail = email ?? '';
@@ -251,41 +316,38 @@ class Avatar extends StatelessWidget {
   const Avatar({super.key, this.radius = 28, this.fontSize = 22});
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: Listenable.merge([UserStore.name, UserStore.photo]),
-        builder: (_, __) {
-          final path = UserStore.photo.value;
-          final n = UserStore.name.value.trim();
-          return CircleAvatar(
-            radius: radius,
-            backgroundColor: C.forest,
-            backgroundImage: path != null ? FileImage(File(path)) : null,
-            child: path != null
-                ? null
-                : Text(n.isEmpty ? 'Y' : n[0].toUpperCase(),
-                    style: head(fontSize, c: C.cream)),
-          );
-        },
+    animation: Listenable.merge([UserStore.name, UserStore.photo]),
+    builder: (_, __) {
+      final path = UserStore.photo.value;
+      final n = UserStore.name.value.trim();
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: C.forest,
+        backgroundImage: path != null ? FileImage(File(path)) : null,
+        child: path != null
+            ? null
+            : Text(n.isEmpty ? 'Y' : n[0].toUpperCase(),
+            style: head(fontSize, c: C.cream)),
       );
+    },
+  );
 }
 
 // ---------------- INTERACTION HELPERS ----------------
 final emailRx = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-/// Hover (desktop) + press (phone) colours used by all buttons, in the app palette.
 final appOverlay = WidgetStateProperty.resolveWith<Color?>((s) {
   if (s.contains(WidgetState.pressed)) return const Color(0x382F4A43);
   if (s.contains(WidgetState.hovered)) return const Color(0x1F2F4A43);
   return null;
 });
 
-/// Hover/press tint for dark (filled) buttons.
 final lightOverlay = WidgetStateProperty.resolveWith<Color?>((s) {
   if (s.contains(WidgetState.pressed)) return const Color(0x40FFFFFF);
   if (s.contains(WidgetState.hovered)) return const Color(0x26FFFFFF);
   return null;
 });
 
-/// Tappable area with hover + pressed feedback. Drop-in replacement for GestureDetector.
 class Tap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -299,35 +361,33 @@ class _TapState extends State<Tap> {
   bool hover = false, down = false;
   @override
   Widget build(BuildContext context) => MouseRegion(
-        cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
-        onEnter: (_) => setState(() => hover = true),
-        onExit: (_) => setState(() => hover = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => down = true),
-          onTapUp: (_) => setState(() => down = false),
-          onTapCancel: () => setState(() => down = false),
-          onTap: widget.onTap,
-          child: Stack(fit: StackFit.passthrough, children: [
-            widget.child,
-            Positioned.fill(
-                child: IgnorePointer(
-                    child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 120),
-                        decoration: BoxDecoration(
-                            color: down ? const Color(0x476E927F) : (hover ? const Color(0x266E927F) : Colors.transparent),
-                            borderRadius: BorderRadius.circular(widget.radius))))),
-          ]),
-        ),
-      );
+    cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+    onEnter: (_) => setState(() => hover = true),
+    onExit: (_) => setState(() => hover = false),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => down = true),
+      onTapUp: (_) => setState(() => down = false),
+      onTapCancel: () => setState(() => down = false),
+      onTap: widget.onTap,
+      child: Stack(fit: StackFit.passthrough, children: [
+        widget.child,
+        Positioned.fill(
+            child: IgnorePointer(
+                child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    decoration: BoxDecoration(
+                        color: down ? const Color(0x476E927F) : (hover ? const Color(0x266E927F) : Colors.transparent),
+                        borderRadius: BorderRadius.circular(widget.radius))))),
+      ]),
+    ),
+  );
 }
 
-/// Switch between bottom-nav tabs from anywhere (0 Home, 1 Trips, 2 Bookings, 3 Profile).
 class TabNav {
   static final index = ValueNotifier<int>(0);
 }
 
-/// Edit and Delete buttons, clearly separated (gap + divider + different colours).
 class EditDelete extends StatelessWidget {
   final VoidCallback onEdit, onDelete;
   const EditDelete({super.key, required this.onEdit, required this.onDelete});
@@ -341,29 +401,28 @@ class EditDelete extends StatelessWidget {
               child: Icon(i, size: 21, color: c))));
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        _b(Icons.edit_outlined, C.forest, const Color(0x266E927F), 'Edit', onEdit),
-        Container(margin: const EdgeInsets.symmetric(horizontal: 12), width: 1, height: 30, color: C.line),
-        _b(Icons.delete_outline, C.rust, const Color(0x1FC4472E), 'Delete', onDelete),
-      ]);
+    _b(Icons.edit_outlined, C.forest, const Color(0x266E927F), 'Edit', onEdit),
+    Container(margin: const EdgeInsets.symmetric(horizontal: 12), width: 1, height: 30, color: C.line),
+    _b(Icons.delete_outline, C.rust, const Color(0x1FC4472E), 'Delete', onDelete),
+  ]);
 }
 
 Future<bool> confirmDelete(BuildContext context, String what) async =>
     await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-              title: const Text('Delete this?'),
-              content: Text('"$what" will be removed. You can undo right after.'),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: TextButton.styleFrom(foregroundColor: C.rust),
-                    child: const Text('Delete')),
-              ],
-            )) ??
-    false;
+          title: const Text('Delete this?'),
+          content: Text('"$what" will be removed. You can undo right after.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: C.rust),
+                child: const Text('Delete')),
+          ],
+        )) ??
+        false;
 
-/// Rounded text field used by sign up / login. Password fields get a show/hide eye.
 class AppField extends StatefulWidget {
   final TextEditingController controller;
   final String label;
@@ -386,33 +445,32 @@ class _AppFieldState extends State<AppField> {
   OutlineInputBorder _b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: BorderSide(color: c, width: 1.4));
   @override
   Widget build(BuildContext context) => TextField(
-        controller: widget.controller,
-        enabled: widget.enabled,
-        maxLines: widget.password ? 1 : widget.maxLines,
-        obscureText: widget.password && hide,
-        keyboardType: widget.type,
-        textInputAction: widget.action,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmit,
-        autocorrect: !widget.password,
-        enableSuggestions: !widget.password,
-        decoration: InputDecoration(
-          labelText: widget.label, errorText: widget.error, filled: true, fillColor: Colors.white,
-          prefixIcon: Icon(widget.icon, color: C.sage),
-          suffixIcon: widget.password
-              ? IconButton(
-                  tooltip: hide ? 'Show password' : 'Hide password',
-                  icon: Icon(hide ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: C.muted),
-                  onPressed: () => setState(() => hide = !hide))
-              : null,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-          border: _b(C.line), enabledBorder: _b(C.line), focusedBorder: _b(C.forest),
-          errorBorder: _b(C.rust), focusedErrorBorder: _b(C.rust),
-        ),
-      );
+    controller: widget.controller,
+    enabled: widget.enabled,
+    maxLines: widget.password ? 1 : widget.maxLines,
+    obscureText: widget.password && hide,
+    keyboardType: widget.type,
+    textInputAction: widget.action,
+    onChanged: widget.onChanged,
+    onSubmitted: widget.onSubmit,
+    autocorrect: !widget.password,
+    enableSuggestions: !widget.password,
+    decoration: InputDecoration(
+      labelText: widget.label, errorText: widget.error, filled: true, fillColor: Colors.white,
+      prefixIcon: Icon(widget.icon, color: C.sage),
+      suffixIcon: widget.password
+          ? IconButton(
+          tooltip: hide ? 'Show password' : 'Hide password',
+          icon: Icon(hide ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: C.muted),
+          onPressed: () => setState(() => hide = !hide))
+          : null,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+      border: _b(C.line), enabledBorder: _b(C.line), focusedBorder: _b(C.forest),
+      errorBorder: _b(C.rust), focusedErrorBorder: _b(C.rust),
+    ),
+  );
 }
 
-// ---------------- shared form / list widgets ----------------
 Future<DateTime?> pickDate(BuildContext c, DateTime initial, {DateTime? first}) =>
     showDatePicker(context: c, initialDate: initial, firstDate: first ?? DateTime(2020), lastDate: DateTime(2100));
 
@@ -429,10 +487,10 @@ class DateTile extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: body(12)),
-          Text(value == null ? empty : '${fmtWeekday(value!)}, ${fmtDate(value!, year: true)}',
-              style: body(15, c: value == null ? C.muted : C.forest, w: FontWeight.w700)),
-        ])),
+              Text(label, style: body(12)),
+              Text(value == null ? empty : '${fmtWeekday(value!)}, ${fmtDate(value!, year: true)}',
+                  style: body(15, c: value == null ? C.muted : C.forest, w: FontWeight.w700)),
+            ])),
       ]));
 }
 
@@ -443,18 +501,18 @@ class ChipRow extends StatelessWidget {
   const ChipRow(this.options, this.selected, this.onSelect, {super.key});
   @override
   Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final o in options)
-          ChoiceChip(
-            label: Text(o),
-            selected: o == selected,
-            onSelected: (_) => onSelect(o),
-            selectedColor: C.forest,
-            backgroundColor: Colors.white,
-            labelStyle: TextStyle(color: o == selected ? C.cream : C.forest, fontWeight: FontWeight.w700),
-            shape: const StadiumBorder(side: BorderSide(color: C.line)),
-            showCheckmark: false,
-          ),
-      ]);
+    for (final o in options)
+      ChoiceChip(
+        label: Text(o),
+        selected: o == selected,
+        onSelected: (_) => onSelect(o),
+        selectedColor: C.forest,
+        backgroundColor: Colors.white,
+        labelStyle: TextStyle(color: o == selected ? C.cream : C.forest, fontWeight: FontWeight.w700),
+        shape: const StadiumBorder(side: BorderSide(color: C.line)),
+        showCheckmark: false,
+      ),
+  ]);
 }
 
 class EmptyState extends StatelessWidget {
@@ -488,9 +546,6 @@ Tag statusTag(String s) {
   }
 }
 
-/// "Deleted ... Undo" message that ALWAYS goes away after 5 seconds.
-/// (Newer Flutter versions keep a SnackBar with an action on screen until it is swiped,
-/// so we also close it ourselves with a timer.)
 void showUndoSnack(BuildContext context, String text, VoidCallback onUndo) {
   final m = ScaffoldMessenger.of(context)..clearSnackBars();
   var closed = false;

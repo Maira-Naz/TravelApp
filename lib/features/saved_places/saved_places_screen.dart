@@ -3,6 +3,7 @@ import '../../core/core.dart';
 import '../../core/app_state.dart';
 import '../destinations/all_destinations_screen.dart';
 import '../destinations/destination_screen.dart';
+import '../destinations/place_service.dart';
 import '../map/map_screen.dart';
 
 class SavedPlacesScreen extends StatelessWidget {
@@ -21,9 +22,10 @@ class SavedPlacesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SubPage('Saved places',
       child: AnimatedBuilder(
-        animation: Listenable.merge([AppState.saved, AppState.savedMap]),
+        animation: Listenable.merge([AppState.saved, AppState.savedMap, PlaceService.remote]),
         builder: (_, __) {
-          final list = places.where((p) => AppState.saved.value.contains(p.name)).toList();
+          // FIXED: was `places.where(...)` - `places` mock list no longer exists
+          final list = PlaceService.all.where((p) => AppState.saved.value.contains(p.name)).toList();
           final maps = AppState.savedMap.value;
           if (list.isEmpty && maps.isEmpty) {
             return EmptyState(Icons.favorite_border, 'Nothing saved yet',
@@ -44,10 +46,10 @@ class SavedPlacesScreen extends StatelessWidget {
                         const SizedBox(width: 14),
                         Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(p.name, style: body(17, c: C.forest, w: FontWeight.w800)),
-                          Text(p.region, style: body(13)),
-                          Text('Rated ${p.rating}', style: body(14, c: C.forest, w: FontWeight.w700)),
-                        ])),
+                              Text(p.name, style: body(17, c: C.forest, w: FontWeight.w800)),
+                              Text(p.region, style: body(13)),
+                              Text('Rated ${p.rating}', style: body(14, c: C.forest, w: FontWeight.w700)),
+                            ])),
                         _removeBtn('Remove from saved', () => AppState.toggleSaved(p.name)),
                       ])),
                 ),
@@ -76,14 +78,14 @@ class SavedPlacesScreen extends StatelessWidget {
                         const SizedBox(width: 14),
                         Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(m['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(17, c: C.forest, w: FontWeight.w800)),
-                          if (((m['sub'] as String?) ?? '').isNotEmpty) Text(m['sub'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13)),
-                          Row(children: [
-                            const Icon(Icons.map_outlined, size: 15, color: Color(0xFF356A8A)),
-                            const SizedBox(width: 4),
-                            Text('Open on map', style: body(13, c: const Color(0xFF356A8A), w: FontWeight.w700)),
-                          ]),
-                        ])),
+                              Text(m['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(17, c: C.forest, w: FontWeight.w800)),
+                              if (((m['sub'] as String?) ?? '').isNotEmpty) Text(m['sub'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13)),
+                              Row(children: [
+                                const Icon(Icons.map_outlined, size: 15, color: Color(0xFF356A8A)),
+                                const SizedBox(width: 4),
+                                Text('Open on map', style: body(13, c: const Color(0xFF356A8A), w: FontWeight.w700)),
+                              ]),
+                            ])),
                         _removeBtn('Remove from favourites', () {
                           AppState.toggleMapSaved(m['name'] as String, (m['sub'] as String?) ?? '', (m['lat'] as num).toDouble(), (m['lon'] as num).toDouble());
                         }),

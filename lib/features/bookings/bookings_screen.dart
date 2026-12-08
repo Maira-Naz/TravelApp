@@ -75,7 +75,7 @@ class Bookings extends StatelessWidget {
           return Scaffold(
             backgroundColor: C.cream,
             floatingActionButton: FloatingActionButton.extended(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddBookingScreen())),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChooseTripForBookingScreen())),
                 backgroundColor: C.forest, foregroundColor: C.cream,
                 icon: const Icon(Icons.add), label: const Text('Add booking', style: TextStyle(fontWeight: FontWeight.w800))),
             body: SafeArea(
