@@ -1,4 +1,4 @@
-package com.example.travel_app
+package com.maira.travelapp
 
 import io.flutter.embedding.android.FlutterActivity
 

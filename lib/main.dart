@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,6 +10,46 @@ import 'features/home/shell_screen.dart';
 import 'core/storage.dart';
 import 'core/app_state.dart';
 import 'features/auth/auth.dart';
+import 'package:workmanager/workmanager.dart';
+import 'features/alerts/alerts_service.dart';
+import 'features/notifications/notifications_service.dart';
+
+/// App band ho tab ye chalta hai. Alag isolate hai, is liye sab dobara load karna parta hai.
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((task, inputData) async {
+    try {
+      WidgetsFlutterBinding.ensureInitialized();
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Store.init();
+      final user = await FirebaseAuth.instance.authStateChanges().first;
+      if (user == null) return true;
+      await Auth.startSession(user);
+      await AlertService.checkAllTrips();
+      await FirebaseFirestore.instance.waitForPendingWrites().timeout(const Duration(seconds: 10));
+    } catch (e) {
+      debugPrint('Background alert check: $e');
+    }
+    return true;
+  });
+}
+
+Future<void> _startAlerts() async {
+  await NotificationService.requestPermission();
+  try {
+    await Workmanager().initialize(callbackDispatcher);
+    await Workmanager().registerPeriodicTask(
+      'trip-alert-check',
+      'tripAlertCheck',
+      frequency: const Duration(hours: 24),
+      constraints: Constraints(networkType: NetworkType.connected),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    );
+  } catch (e) {
+    debugPrint('Background task not available: $e');
+  }
+  if (Auth.loggedIn) await AlertService.checkAllTrips();
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +60,7 @@ Future<void> main() async {
   final user = await FirebaseAuth.instance.authStateChanges().first;
   if (user != null) await Auth.startSession(user);
   runApp(const RoamApp());
+  _startAlerts();
 }
 
 class RoamApp extends StatelessWidget {

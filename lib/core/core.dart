@@ -268,8 +268,9 @@ class Place {
       colors: parseColors(j['colors']),
       lat: (loc['lat'] as num?)?.toDouble() ?? 0,
       lng: (loc['lng'] as num?)?.toDouble() ?? 0,
-      elevationM: (j['elevation_m'] as num?)?.toInt() ?? 0,
-      bestMonths: (j['best_months'] as List?)?.map((e) => '$e').toList() ?? [],
+      elevationM: j['elevation_m'] is num
+          ? (j['elevation_m'] as num).toInt()
+          : int.tryParse('${j['elevation'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,      bestMonths: (j['best_months'] as List?)?.map((e) => '$e').toList() ?? [],
       highlights: (j['highlights'] as List?)?.map((e) => '$e').toList() ?? [],
       hotels: parseList(j['hotels'], Hotel.fromMap),
       restaurants: parseList(j['restaurants'], Restaurant.fromMap),

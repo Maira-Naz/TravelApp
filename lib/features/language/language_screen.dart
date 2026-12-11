@@ -5,8 +5,7 @@ import '../../core/app_state.dart';
 class LanguageScreen extends StatelessWidget {
   const LanguageScreen({super.key});
   static const langs = [
-    ['English', 'English'], ['Urdu', 'اردو'], ['Arabic', 'العربية'], ['French', 'Français'],
-    ['Spanish', 'Español'], ['Chinese', '中文'], ['Hindi', 'हिन्दी'], ['Turkish', 'Türkçe'],
+    ['English', 'English']
   ];
   @override
   Widget build(BuildContext context) => SubPage('Language',
@@ -31,7 +30,7 @@ class LanguageScreen extends StatelessWidget {
                   ])),
             ),
           const SizedBox(height: 6),
-          Text('Your choice is saved. Translations will be applied in a later update.', style: body(13)),
+          Text('Language translations will be applied in a later update.', style: body(13)),
           const SizedBox(height: 16),
         ]),
       ));

@@ -3,6 +3,7 @@ import '../../core/core.dart';
 import '../../core/models.dart';
 import '../../core/storage.dart';
 import '../destinations/place_service.dart';
+import '../alerts/alerts_service.dart';
 
 class TripStore extends ChangeNotifier {
   static final TripStore i = TripStore._();
@@ -79,6 +80,7 @@ class TripStore extends ChangeNotifier {
   void addTrip(Trip t) {
     trips.add(t);
     touch(t: true);
+    AlertService.checkAllTrips();
   }
 
   void updateTrip(Trip t) {
@@ -86,6 +88,7 @@ class TripStore extends ChangeNotifier {
       if (s.tripId == t.id && s.day >= t.days) s.day = t.days - 1;
     }
     touch(t: true, s: true);
+    AlertService.checkAllTrips();
   }
 
   void deleteTrip(Trip t) {
@@ -94,6 +97,7 @@ class TripStore extends ChangeNotifier {
     expenses.removeWhere((e) => e.tripId == t.id);
     places.removeWhere((p) => p.tripId == t.id);
     touch(t: true, s: true, e: true, p: true);
+    AlertService.checkAllTrips();
   }
 
   void addStop(Stop s) { stops.add(s); touch(s: true); }
@@ -190,6 +194,7 @@ class TripStore extends ChangeNotifier {
     if (amount > 0) expenses.add(Expense(id: newId(), tripId: trip.id, name: title, cat: _expenseCat(kind), amount: amount));
     touch(t: true, s: true, e: true, p: true, b: true);
     PlaceService.notify('Booking added', '$title, ${rangeText(s, e)}. It is in your Trips tab under "${trip.name}".');
+    AlertService.checkAllTrips();
     return booking;
   }
 }

@@ -3,6 +3,8 @@ import '../../core/core.dart';
 import '../../core/models.dart';
 import 'trip_store.dart';
 import 'add_trip_screen.dart';
+import '../alerts/alerts_service.dart';
+import '../alerts/alert_widgets.dart';
 import '../bookings/booking_detail_screen.dart';
 
 /// One trip: Itinerary, Budget, Places and Details tabs.
@@ -443,6 +445,13 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                   ]),
                 ),
                 const SizedBox(height: 16),
+                if (tab == 0)
+                  ValueListenableBuilder<List<TripAlert>>(
+                    valueListenable: AlertService.alerts,
+                    builder: (_, __, ___) => Column(children: [
+                      for (final a in AlertService.forTrip(t.id)) AlertCard(a),
+                    ]),
+                  ),
                 if (tab == 0) _itinerary(t),
                 if (tab == 1) _budget(t),
                 if (tab == 2) _places(t),

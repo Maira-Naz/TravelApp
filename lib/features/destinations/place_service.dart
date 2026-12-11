@@ -21,6 +21,12 @@ class PlaceService {
   static void load() {
     requests.value = _readList('place_requests');
     inbox.value = _readList('inbox');
+
+    // Pehle local cache se dikhao, taake offline me bhi cards aayein
+    final cached = _readList('cached_places');
+    if (cached.isNotEmpty) {
+      remote.value = cached.map((e) => Place.fromMap(e['id'], e)).toList();
+    }
     refreshRemote();
   }
 
@@ -32,10 +38,14 @@ class PlaceService {
 
   static Future<void> refreshRemote() async {
     try {
-      final snap = await FirebaseFirestore.instance.collection('destinations').get().timeout(const Duration(seconds: 8));
+      final snap = await FirebaseFirestore.instance.collectionGroup('places').get().timeout(const Duration(seconds: 8));
       remote.value = snap.docs.map((d) => Place.fromMap(d.id, d.data())).toList();
+      // Cache kar lo agli baar offline ke liye
+      Store.setJson('cached_places', snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
       _checkReady();
-    } catch (_) {}
+    } catch (_) {
+      // Offline hai to kuch mat karo, cached data pehle se dikh raha hoga
+    }
   }
 
   static void _checkReady() {

@@ -4,6 +4,7 @@ import '../../core/models.dart';
 import '../../core/app_state.dart';
 import '../bookings/add_booking_screen.dart';
 import '../trips/trip_store.dart';
+import '../trips/add_trip_screen.dart';
 import 'place_service.dart';
 
 class DestinationScreen extends StatefulWidget {
@@ -27,14 +28,47 @@ class _DestinationScreenState extends State<DestinationScreen> {
   void _markBooked() => Navigator.push(
       context, MaterialPageRoute(builder: (_) => AddBookingScreen(place: widget.place)));
 
+  /// Is jagah ki ongoing trip, warna sab se qareebi upcoming trip. Doosri jagah ki trip nahi.
+  Trip? _tripForThisPlace() {
+    final place = widget.place.name.toLowerCase().trim();
+    final list = TripStore.i.trips.where((t) {
+      final d = t.destination.toLowerCase().trim();
+      return t.status != 'Completed' && d.isNotEmpty && (d == place || d.contains(place) || place.contains(d));
+    }).toList()
+      ..sort((a, b) => a.start.compareTo(b.start)); // ongoing pehle aati hai
+    return list.isEmpty ? null : list.first;
+  }
+
+  void _askForTrip() => showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+            title: const Text('Add or mark a trip first'),
+            content: Text('You have no ongoing or upcoming trip to ${widget.place.name}. '
+                'Add a trip or mark it as booked, then add this spot.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Not now')),
+              TextButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const AddTripScreen()));
+                  },
+                  child: const Text('Add a trip')),
+              TextButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _markBooked();
+                  },
+                  child: const Text('Mark as booked')),
+            ],
+          ));
+
   void _addSpot(String name) {
-    final t = TripStore.i.active;
-    final msg = ScaffoldMessenger.of(context)..clearSnackBars();
+    final t = _tripForThisPlace();
     if (t == null) {
-      msg.showSnackBar(const SnackBar(
-          content: Text('Add a trip first, then you can save spots to it.')));
+      _askForTrip();
       return;
     }
+    final msg = ScaffoldMessenger.of(context)..clearSnackBars();
     if (TripStore.i.placesFor(t.id).any((x) => x.name == name)) {
       msg.showSnackBar(SnackBar(content: Text('"$name" is already in ${t.name}.')));
       return;

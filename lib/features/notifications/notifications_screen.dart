@@ -12,7 +12,9 @@ class NotificationsScreen extends StatelessWidget {
         ValueListenableBuilder<List<Map<String, dynamic>>>(
           valueListenable: PlaceService.inbox,
           builder: (_, items, __) => items.isEmpty
-              ? const SizedBox.shrink()
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Box(child: Text('No notifications yet.', style: body(15))))
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('New', style: head(22)),
                   const SizedBox(height: 10),
@@ -34,29 +36,6 @@ class NotificationsScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                 ]),
         ),
-        Text('Recent', style: head(22)),
-        const SizedBox(height: 10),
-        for (final n in [
-          [Icons.warning_amber_rounded, C.rust, 'Moderate landslide risk', 'Heavy rain expected Tuesday near the Karakoram Highway.', '2h ago'],
-          [Icons.check_circle_outline, C.sage, 'Booking added', 'Hunza Valley stay, 12 Nov to 16 Nov.', 'Yesterday'],
-          [Icons.wb_sunny_outlined, C.sky, 'Weather update', 'Sunny on Monday, 15° in Hunza Valley.', '2 days ago'],
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Box(
-                onTap: () {},
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(n[0] as IconData, color: n[1] as Color, size: 28),
-                  const SizedBox(width: 14),
-                  Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(n[2] as String, style: body(16, c: C.forest, w: FontWeight.w800)),
-                    Text(n[3] as String, style: body(14)),
-                  ])),
-                  Text(n[4] as String, style: body(12)),
-                ])),
-          ),
-        const SizedBox(height: 14),
         Text('Notify me about', style: head(22)),
         const SizedBox(height: 10),
         ValueListenableBuilder<Map<String, bool>>(

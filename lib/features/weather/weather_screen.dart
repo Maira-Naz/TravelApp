@@ -134,7 +134,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
       error = null;
     });
     try {
-      final r = await WeatherService.fetch(target.q);
+      final r = await WeatherService.fetch(target.q, label: target.label);
       if (!mounted || !identical(target, loc)) return;
       setState(() {
         w = r;
@@ -227,9 +227,10 @@ class _WeatherScreenState extends State<WeatherScreen> {
   }
 
   // Day tabs: unchanged.
-  Widget _days(Weather x) => Row(children: [
+  Widget _days(Weather x) => SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
     for (var i = 0; i < x.days.length; i++)
-      Expanded(
+      SizedBox(
+          width: 112,
           child: Padding(
             padding: EdgeInsets.only(right: i == x.days.length - 1 ? 0 : 10),
             child: Tap(
@@ -240,7 +241,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(color: dayIdx == i ? C.forest : Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: C.line)),
                 child: Column(children: [
-                  Text(_dayName(i, x.days[i]), style: body(13, c: dayIdx == i ? C.cream : C.muted, w: FontWeight.w700)),
+                  Text(i < 2 ? _dayName(i, x.days[i]) : '${x.days[i].date.day}/${x.days[i].date.month}', style: body(13, c: dayIdx == i ? C.cream : C.muted, w: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Icon(weatherIcon(x.days[i].code, true), color: dayIdx == i ? C.cream : C.sage),
                   const SizedBox(height: 6),
@@ -250,7 +251,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
               ),
             ),
           )),
-  ]);
+  ]));
 
   // Hour by hour: exactly 4 cards fit the screen width, scroll for the rest.
   Widget _hourly(Weather x, WDay d) {
@@ -374,7 +375,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                 const SizedBox(height: 10),
                 _tips(d),
                 const SizedBox(height: 8),
-                Center(child: Text('Weather data by WeatherAPI.com. Pull down to refresh.', style: body(12))),
+                Center(child: Text('Weather data by Open-Meteo.com (CC BY 4.0). Pull down to refresh.', style: body(12))),
               ],
           ]),
         ));

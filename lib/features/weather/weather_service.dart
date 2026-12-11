@@ -1,14 +1,13 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../../api_keys.dart';
 import '../../core/storage.dart';
+import 'open_meteo.dart';
 
 class WeatherException implements Exception {
   final String message;
   WeatherException(this.message);
 }
 
-// ---- parsing helpers (WeatherAPI sends times like "2026-10-25 14:05") ----
+// ---- parsing helpers (times look like "2026-10-25T14:05") ----
 DateTime _dt(String s) {
   final p = s.trim().split(RegExp(r'[ T]'));
   final d = p[0].split('-').map(int.parse).toList();
@@ -70,10 +69,10 @@ class Weather {
   }
 }
 
-/// Real weather from WeatherAPI.com (free plan: 3-day forecast).
+/// Real weather from Open-Meteo (16-day forecast, no key).
 /// The last answer for each place is saved on the phone so it can be shown offline.
 class WeatherService {
-  static String _k(String q) => 'weather_${q.toLowerCase().trim()}';
+  static String _k(String q) => 'weather_om_${q.toLowerCase().trim()}';
 
   static Weather? cached(String q) {
     final s = Store.localGet(_k(q));
@@ -85,38 +84,121 @@ class WeatherService {
     }
   }
 
-  static Future<Weather> fetch(String q) async {
-    if (weatherApiKey.isEmpty || weatherApiKey.startsWith('PASTE')) {
-      throw WeatherException('Add your WeatherAPI key in lib/api_keys.dart.');
-    }
-    http.Response res;
+  static Future<Weather> fetch(String q, {String? label}) async {
+    Map<String, dynamic>? j;
+    var name = label ?? q, region = '', country = '';
     try {
-      res = await http
-          .get(Uri.https('api.weatherapi.com', '/v1/forecast.json', {'key': weatherApiKey, 'q': q, 'days': '3', 'aqi': 'no', 'alerts': 'no'}))
-          .timeout(const Duration(seconds: 12));
+      var at = q.split(',').map((e) => double.tryParse(e.trim())).toList();
+      if (at.length != 2 || at.contains(null)) {
+        final p = await findPlace(q);
+        if (p == null) throw WeatherException('We could not find "$q". Try a nearby city.');
+        at = [(p['latitude'] as num).toDouble(), (p['longitude'] as num).toDouble()];
+        name = p['name'];
+        region = p['admin1'] ?? '';
+        country = p['country'] ?? '';
+      }
+      j = await openMeteo('api', '/v1/forecast', {
+        'latitude': '${at[0]}',
+        'longitude': '${at[1]}',
+        'current': 'temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m,uv_index,visibility',
+        'hourly': 'temperature_2m,weather_code,precipitation_probability,is_day,relative_humidity_2m,visibility',
+        'daily': 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
+        'forecast_days': '16',
+        'timezone': 'auto',
+      });
+    } on WeatherException {
+      rethrow;
     } catch (_) {
       throw WeatherException('No internet connection.');
     }
-    Map<String, dynamic> j;
+    if (j == null) throw WeatherException('The weather service had a problem. Try again later.');
     try {
-      j = Map<String, dynamic>.from(jsonDecode(res.body));
-    } catch (_) {
-      throw WeatherException('The weather service sent an unexpected answer.');
-    }
-    if (res.statusCode != 200) {
-      final code = _i((j['error'] as Map?)?['code']);
-      if (code == 1006) throw WeatherException('We could not find "$q". Try a nearby city.');
-      if (code == 2006 || code == 2008) throw WeatherException('The weather key is not valid. Check lib/api_keys.dart.');
-      if (code == 2007) throw WeatherException('The daily weather limit was reached. Try again later.');
-      throw WeatherException('The weather service had a problem (code $code).');
-    }
-    j['_fetched'] = DateTime.now().toIso8601String();
-    try {
-      final w = Weather.fromJson(j);
-      await Store.localSet(_k(q), jsonEncode(j));
+      final data = _convert(j, name, region, country);
+      final w = Weather.fromJson(data);
+      await Store.localSet(_k(q), jsonEncode(data));
       return w;
     } catch (_) {
       throw WeatherException('Could not read the weather data.');
     }
+  }
+
+  // WMO code -> (text, wohi icon code jo screen pehle se samajhti hai)
+  static (String, int) _wmo(dynamic v) {
+    final c = _i(v);
+    if (c <= 1) return ('Clear', 1000);
+    if (c == 2) return ('Partly cloudy', 1003);
+    if (c == 3) return ('Overcast', 1009);
+    if (c <= 48) return ('Fog', 1135);
+    if (c <= 57) return ('Drizzle', 1153);
+    if (c <= 67) return ('Rain', 1189);
+    if (c <= 77) return ('Snow', 1219);
+    if (c <= 82) return ('Rain showers', 1240);
+    if (c <= 86) return ('Snow showers', 1255);
+    return ('Thunderstorm', 1276);
+  }
+
+  static Map<String, dynamic> _cond(dynamic v) => {'text': _wmo(v).$1, 'code': _wmo(v).$2};
+
+  static String _clock(String iso) {
+    final t = _dt(iso);
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// Open-Meteo ka jawab usi shakal me badalta hai jo Weather.fromJson parhta hai.
+  static Map<String, dynamic> _convert(Map<String, dynamic> j, String name, String region, String country) {
+    final c = j['current'], h = j['hourly'], d = j['daily'];
+    final times = h['time'] as List;
+    double avg(String k, List<int> ids) => ids.isEmpty ? 0 : ids.fold(0.0, (a, i) => a + _d(h[k][i])) / ids.length;
+    final days = <Map<String, dynamic>>[];
+    for (var n = 0; n < (d['time'] as List).length; n++) {
+      if (d['temperature_2m_max'][n] == null) continue;
+      final date = d['time'][n] as String;
+      final ids = [for (var i = 0; i < times.length; i++) if ('${times[i]}'.startsWith(date)) i];
+      days.add({
+        'date': date,
+        'day': {
+          'maxtemp_c': d['temperature_2m_max'][n],
+          'mintemp_c': d['temperature_2m_min'][n],
+          'maxwind_kph': d['wind_speed_10m_max'][n],
+          'uv': d['uv_index_max'][n],
+          'totalprecip_mm': d['precipitation_sum'][n],
+          'avgvis_km': avg('visibility', ids) / 1000,
+          'avghumidity': avg('relative_humidity_2m', ids),
+          'daily_chance_of_rain': d['precipitation_probability_max'][n],
+          'condition': _cond(d['weather_code'][n]),
+        },
+        'astro': {'sunrise': _clock(d['sunrise'][n]), 'sunset': _clock(d['sunset'][n])},
+        'hour': [
+          for (final i in ids)
+            {
+              'time': times[i],
+              'temp_c': h['temperature_2m'][i],
+              'condition': _cond(h['weather_code'][i]),
+              'chance_of_rain': h['precipitation_probability'][i],
+              'is_day': h['is_day'][i],
+            }
+        ],
+      });
+    }
+    return {
+      '_fetched': DateTime.now().toIso8601String(),
+      'location': {'name': name, 'region': region, 'country': country, 'localtime': c['time']},
+      'current': {
+        'condition': _cond(c['weather_code']),
+        'temp_c': c['temperature_2m'],
+        'feelslike_c': c['apparent_temperature'],
+        'wind_kph': c['wind_speed_10m'],
+        'gust_kph': c['wind_gusts_10m'],
+        'uv': c['uv_index'],
+        'vis_km': _d(c['visibility']) / 1000,
+        'pressure_mb': c['pressure_msl'],
+        'precip_mm': c['precipitation'],
+        'humidity': c['relative_humidity_2m'],
+        'cloud': c['cloud_cover'],
+        'is_day': c['is_day'],
+      },
+      'forecast': {'forecastday': days},
+    };
   }
 }

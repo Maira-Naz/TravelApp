@@ -4,6 +4,7 @@ import '../../core/core.dart';
 import '../../core/app_state.dart';
 import '../destinations/place_service.dart';
 import '../trips/trip_store.dart';
+import '../alerts/alerts_service.dart';
 import '../../core/storage.dart';
 
 /// Firebase Authentication (email + password). Firebase stores the password
@@ -73,6 +74,7 @@ class Auth {
   }
 
   static void _endSession() {
+    AlertService.reset();
     TripStore.i.reset();
     PlaceService.reset();
     AppState.reset();
@@ -95,6 +97,7 @@ class Auth {
       u.sendEmailVerification().catchError((_) {});
       await u.reload();
       await startSession(_auth.currentUser!);
+      AlertService.checkAllTrips();
       return null;
     } on FirebaseAuthException catch (e) {
       return _msg(e);
@@ -107,6 +110,7 @@ class Auth {
     try {
       final c = await _auth.signInWithEmailAndPassword(email: email.trim(), password: pw);
       await startSession(c.user!);
+      AlertService.checkAllTrips();
       return null;
     } on FirebaseAuthException catch (e) {
       return _msg(e);

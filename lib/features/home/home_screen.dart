@@ -4,7 +4,9 @@ import '../../core/models.dart';
 import '../destinations/place_service.dart';
 import '../trips/trip_store.dart';
 import '../trips/add_trip_screen.dart';
-import '../notifications/alerts_screen.dart';
+import '../alerts/alerts_screen.dart';
+import '../alerts/alerts_service.dart';
+import '../alerts/alert_widgets.dart';
 import '../destinations/all_destinations_screen.dart';
 import '../map/map_screen.dart';
 import '../trips/trip_detail_screen.dart';
@@ -114,6 +116,15 @@ class Home extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        ValueListenableBuilder<List<TripAlert>>(
+          valueListenable: AlertService.alerts,
+          builder: (_, alerts, __) {
+            final red = alerts.where((a) => a.level == 'red').toList();
+            return red.isEmpty
+                ? const SizedBox.shrink()
+                : AlertCard(red.first, onTap: () => _open(context, const AlertsScreen()));
+          },
+        ),
         _tripCard(context),
         const SizedBox(height: 18),
         GridView.count(

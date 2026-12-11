@@ -87,12 +87,21 @@ class _AllDestinationsScreenState extends State<AllDestinationsScreen> {
       child: ValueListenableBuilder<List<Place>>(
         valueListenable: PlaceService.remote,
         builder: (_, __, ___) {
-          final list = PlaceService.all.where((p) => '${p.name} ${p.searchName} ${p.district} ${p.province} ${p.category}'.toLowerCase().contains(q.trim().toLowerCase())).toList();
+          final query = q.trim().toLowerCase().replaceAll('-', ' ').replaceAll(RegExp(r'\s+'), ' ');
+          final list = PlaceService.all.where((p) {
+            if (query.isEmpty) return true;
+            final hay = '${p.name} ${p.searchName} ${p.district} ${p.province} ${p.category}'
+                .toLowerCase()
+                .replaceAll('-', ' ')
+                .replaceAll(RegExp(r'\s+'), ' ');
+            final words = query.split(' ');
+            return words.every((w) => hay.contains(w));
+          }).toList();
           return ListView(padding: const EdgeInsets.symmetric(horizontal: 22), children: [
             TextField(
               onChanged: (v) => setState(() => q = v),
               decoration: InputDecoration(
-                hintText: 'Search destinations', prefixIcon: const Icon(Icons.search, color: C.sage),
+                hintText: 'Search place, city or province...', prefixIcon: const Icon(Icons.search, color: C.sage),
                 filled: true, fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(26), borderSide: const BorderSide(color: C.line)),

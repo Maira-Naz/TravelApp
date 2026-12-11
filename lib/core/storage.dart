@@ -22,6 +22,9 @@ class Store {
   static String? localGet(String k) => _p.getString(k);
   static Future<void> localSet(String k, String? v) async => v == null ? _p.remove(k) : _p.setString(k, v);
 
+  /// Background task ne jo save kiya wo dobara parho.
+  static Future<void> reload() => _p.reload();
+
   // ---- per-user cloud data ----
   static CollectionReference<Map<String, dynamic>> _col(String uid) =>
       FirebaseFirestore.instance.collection('users').doc(uid).collection('data');

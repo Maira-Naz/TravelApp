@@ -284,7 +284,7 @@ class _MapScreenState extends State<MapScreen> {
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.travel_app', // change to your applicationId
+              userAgentPackageName: 'com.maira.travelapp', // change to your applicationId
             ),
             AnimatedBuilder(
               animation: TripStore.i,
